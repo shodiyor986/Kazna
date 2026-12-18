@@ -170,7 +170,7 @@ function createRoom_(p) {
   if (!link) return { ok: false, error: "Avval Telegram botni ulang." };
   const mode = p.mode === "teams" ? "teams" : "duel";
   const target = Number(p.target) === 12 ? 12 : 6;
-  const name = cleanName_(p.name, "O‘yinchi 1");
+  const name = playerDisplayName_(link, p.name, "O‘yinchi 1");
   const code = makeRoomCode_();
   const now = new Date();
   const state = {
@@ -215,7 +215,7 @@ function joinRoom_(p) {
   const maxPlayers = state.mode === "teams" ? 4 : 2;
   if (state.players.length >= maxPlayers) return { ok: false, error: "Xona to‘la." };
   const seat = state.players.length + 1;
-  const name = cleanName_(p.name, "O‘yinchi " + seat);
+  const name = playerDisplayName_(link, p.name, "O‘yinchi " + seat);
   state.players.push({ playerId: playerId, name: name, seat: seat, team: state.mode === "teams" ? (seat % 2 === 1 ? 1 : 2) : seat });
   state.updatedAt = new Date().toISOString();
   state.status = state.players.length === maxPlayers ? "READY" : "WAITING";
@@ -322,6 +322,12 @@ function sendTelegram_(chatId, message) {
     muteHttpExceptions: true
   });
   console.log(response.getContentText());
+}
+
+function playerDisplayName_(link, fallback, defaultName) {
+  const telegramName = String(link.username || "").replace(/^@/, "");
+  const fullName = [link.firstName, link.lastName].filter(Boolean).join(" ").trim();
+  return cleanName_(telegramName ? "@" + telegramName : (fullName || fallback), defaultName);
 }
 
 function cleanName_(value, fallback) {

@@ -1,5 +1,5 @@
 /* Kazna web client. Backend API: Google Apps Script JSONP. */
-const API_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+const API_URL = "https://script.google.com/macros/s/AKfycbxT8hb-G_6L8alrnHezOhmFklUmC_aYtcnS6SyZ0F0iMU6A3A7eNWfGdTkW0x9XKIY1Ng/exec";
 const $ = id => document.getElementById(id);
 const state = { mode:"duel", target:6, playerId:getPlayerId(), roomCode:"", botUsername:"", poll:null, busy:false };
 

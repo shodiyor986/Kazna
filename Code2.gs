@@ -10,9 +10,10 @@
 
 const KAZNA = {
   ROOMS_SHEET: "Kazna",
-  LINKS_SHEET: "Kazna_Telegram",
+  USERS_SHEET: "Kazna_Users",
+  LEGACY_LINKS_SHEET: "Kazna_Telegram",
   ROOM_HEADERS: ["roomCode", "status", "createdAt", "updatedAt", "target", "mode", "stateJson"],
-  LINK_HEADERS: ["playerId", "chatId", "username", "firstName", "linkedAt"]
+  USER_HEADERS: ["Telegram_ID", "Username", "First_Name", "Last_Name", "Player_ID", "Chat_ID", "Registered_At", "Last_Seen"]
 };
 
 function doGet(e) {
@@ -74,8 +75,9 @@ function setupKaznaWebhook() {
 function initializeKaznaSheets() {
   const ss = getSpreadsheet_();
   getSheet_(ss, KAZNA.ROOMS_SHEET, KAZNA.ROOM_HEADERS);
-  getSheet_(ss, KAZNA.LINKS_SHEET, KAZNA.LINK_HEADERS);
-  Logger.log("Kazna va Kazna_Telegram varaqlari tayyor.");
+  const users = getSheet_(ss, KAZNA.USERS_SHEET, KAZNA.USER_HEADERS);
+  migrateLegacyLinks_(ss, users);
+  Logger.log("Kazna va Kazna_Users varaqlari tayyor.");
 }
 
 function handleTelegramMessage_(message) {
@@ -88,10 +90,11 @@ function handleTelegramMessage_(message) {
     const payload = parts[1] || "";
     const match = payload.match(/^kazna_([A-Za-z0-9_-]{12,80})$/);
     if (match) {
-      saveTelegramLink_(match[1], chatId, from);
+      saveTelegramUser_(match[1], chatId, from);
       sendTelegram_(chatId,
         "✅ Telegram akkauntingiz Kazna bilan bog‘landi!\n\nEndi o‘yinga qayting. Xona yaratganingizda xona kodi shu chatga keladi.");
     } else {
+      saveTelegramUser_("", chatId, from);
       sendTelegram_(chatId,
         "Assalomu alaykum! 🃏 Kazna o‘yiniga xush kelibsiz.\n\nSaytdagi «Telegramga ulash» tugmasini bosing, so‘ng shu botda START ni tasdiqlang.");
     }
@@ -102,18 +105,54 @@ function handleTelegramMessage_(message) {
   }
 }
 
-function saveTelegramLink_(playerId, chatId, user) {
-  const sheet = getSheet_(getSpreadsheet_(), KAZNA.LINKS_SHEET, KAZNA.LINK_HEADERS);
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === playerId) {
-      sheet.getRange(i + 1, 2, 1, 4).setValues([[
-        chatId, user.username || "", user.first_name || "", new Date()
-      ]]);
-      return;
-    }
+function saveTelegramUser_(playerId, chatId, user) {
+  const sheet = getSheet_(getSpreadsheet_(), KAZNA.USERS_SHEET, KAZNA.USER_HEADERS);
+  const telegramId = String(user.id || "");
+  if (!telegramId) throw new Error("Telegram ID aniqlanmadi.");
+  const rows = sheet.getDataRange().getValues();
+  const now = new Date();
+  let rowNumber = -1;
+
+  // Asosiy kalit — Telegram ID. Shu akkaunt boshqa playerId bilan qayta ulansa,
+  // bitta qator yangilanadi, takroriy foydalanuvchi yaratilmaydi.
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === telegramId) { rowNumber = i + 1; break; }
   }
-  sheet.appendRow([playerId, chatId, user.username || "", user.first_name || "", new Date()]);
+  const registeredAt = rowNumber > 0 && rows[rowNumber - 1][6] ? rows[rowNumber - 1][6] : now;
+  const record = [[
+    telegramId,
+    user.username ? "@" + String(user.username).replace(/^@/, "") : "",
+    String(user.first_name || ""),
+    String(user.last_name || ""),
+    String(playerId || (rowNumber > 0 ? rows[rowNumber - 1][4] : "")),
+    String(chatId),
+    registeredAt,
+    now
+  ]];
+  if (rowNumber > 0) sheet.getRange(rowNumber, 1, 1, KAZNA.USER_HEADERS.length).setValues(record);
+  else sheet.appendRow(record);
+}
+
+function migrateLegacyLinks_(ss, usersSheet) {
+  const legacy = ss.getSheetByName(KAZNA.LEGACY_LINKS_SHEET);
+  if (!legacy || legacy.getLastRow() < 2) return;
+  const oldRows = legacy.getDataRange().getValues();
+  const current = usersSheet.getDataRange().getValues();
+  const knownPlayerIds = {};
+  for (let i = 1; i < current.length; i++) {
+    if (current[i][4]) knownPlayerIds[String(current[i][4])] = true;
+  }
+  // Eski Kazna_Telegram varag'idagi ma'lumotlar o'chirilmaydi.
+  // Telegram ID eski jadvalda bo'lmagani uchun uni keyingi /start paytida to'ldiramiz.
+  for (let i = 1; i < oldRows.length; i++) {
+    const playerId = String(oldRows[i][0] || "");
+    if (!playerId || knownPlayerIds[playerId]) continue;
+    usersSheet.appendRow([
+      "", String(oldRows[i][2] || ""), String(oldRows[i][3] || ""), "",
+      playerId, String(oldRows[i][1] || ""), oldRows[i][4] || new Date(), new Date()
+    ]);
+    knownPlayerIds[playerId] = true;
+  }
 }
 
 function linkStatus_(playerId) {
@@ -228,11 +267,18 @@ function saveRoom_(row, state) {
 }
 
 function findLink_(playerId) {
-  const sheet = getSheet_(getSpreadsheet_(), KAZNA.LINKS_SHEET, KAZNA.LINK_HEADERS);
+  const sheet = getSheet_(getSpreadsheet_(), KAZNA.USERS_SHEET, KAZNA.USER_HEADERS);
   const values = sheet.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(playerId)) {
-      return { chatId: String(values[i][1]), username: String(values[i][2]), firstName: String(values[i][3]) };
+    if (String(values[i][4]) === String(playerId) && String(values[i][5])) {
+      return {
+        telegramId: String(values[i][0]),
+        username: String(values[i][1]),
+        firstName: String(values[i][2]),
+        lastName: String(values[i][3]),
+        playerId: String(values[i][4]),
+        chatId: String(values[i][5])
+      };
     }
   }
   return null;

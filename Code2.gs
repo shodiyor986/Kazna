@@ -116,7 +116,9 @@ function saveTelegramUser_(playerId, chatId, user) {
   // Asosiy kalit — Telegram ID. Shu akkaunt boshqa playerId bilan qayta ulansa,
   // bitta qator yangilanadi, takroriy foydalanuvchi yaratilmaydi.
   for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === telegramId) { rowNumber = i + 1; break; }
+    const sameTelegram = String(rows[i][0]) === telegramId;
+    const legacyPlayerMatch = playerId && !String(rows[i][0]) && String(rows[i][4]) === String(playerId);
+    if (sameTelegram || legacyPlayerMatch) { rowNumber = i + 1; break; }
   }
   const registeredAt = rowNumber > 0 && rows[rowNumber - 1][6] ? rows[rowNumber - 1][6] : now;
   const record = [[

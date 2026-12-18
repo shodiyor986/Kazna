@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071d18">
+  <meta name="description" content="Kazna — karta o‘yini">
+  <title>Kazna — Karta o‘yini</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Kazna bosh sahifa"><span class="brand-mark">K</span><span>KAZNA</span></a>
+      <span class="top-tag">CARD GAME</span>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="live-dot"></span> STRATEGIYA · OMAD · MAHORAT</div>
+      <h1>Kazna <em>vaqti.</em></h1>
+      <p class="intro">Do‘stlaringiz bilan bellashing. Kartalarni to‘g‘ri tanlang va partiya ochkolarini kuzating.</p>
+    </section>
+
+    <section class="setup-card" id="setup">
+      <div class="section-heading">
+        <div><span class="step">01 / SOZLAMALAR</span><h2>O‘yinni boshlash</h2></div>
+        <span class="deck-icon" aria-hidden="true">♠</span>
+      </div>
+
+      <div class="field-group">
+        <label>O‘yin turi</label>
+        <div class="choice-grid">
+          <button class="choice active" data-mode="duel" type="button"><span class="choice-icon">⚔</span><strong>2 o‘yinchi</strong><small>Yakka tartibda</small></button>
+          <button class="choice" data-mode="teams" type="button"><span class="choice-icon">♟</span><strong>4 o‘yinchi</strong><small>2 ga 2 jamoa</small></button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Partiya chegarasi</label>
+        <div class="segmented">
+          <button class="target active" data-target="6" type="button">6 ochko</button>
+          <button class="target" data-target="12" type="button">12 ochko</button>
+        </div>
+      </div>
+
+      <div class="players-grid" id="players">
+        <div class="field-group"><label for="p1">1-o‘yinchi</label><input id="p1" maxlength="18" value="1-o‘yinchi" autocomplete="off"></div>
+        <div class="field-group"><label for="p2">2-o‘yinchi</label><input id="p2" maxlength="18" value="2-o‘yinchi" autocomplete="off"></div>
+      </div>
+      <div class="players-grid hidden" id="teamPlayers">
+        <div class="field-group"><label for="p3">3-o‘yinchi</label><input id="p3" maxlength="18" value="3-o‘yinchi" autocomplete="off"></div>
+        <div class="field-group"><label for="p4">4-o‘yinchi</label><input id="p4" maxlength="18" value="4-o‘yinchi" autocomplete="off"></div>
+      </div>
+
+      <button class="primary-btn" id="startBtn" type="button">O‘yinni boshlash <span>→</span></button>
+      <p class="footnote">36 ta karta · 4 ta tur · 2 yoki 4 o‘yinchi</p>
+    </section>
+
+    <section class="table-card hidden" id="table" aria-live="polite">
+      <div class="table-head"><div><span class="step">02 / O‘YIN STOLI</span><h2 id="tableTitle">Kazna</h2></div><button class="subtle-btn" id="backBtn" type="button">← Sozlamalar</button></div>
+      <div class="score-strip" id="scoreStrip"></div>
+      <div class="play-area">
+        <div class="pile"><span class="pile-label">ZOT KARTASI</span><div id="trumpCard" class="playing-card trump-card"></div></div>
+        <div class="deck-stack"><div class="deck-back">K</div><strong id="deckCount">20</strong><small>Yopiq dasta</small></div>
+      </div>
+      <div class="status-note" id="statusNote">Kartalar tarqatildi. O‘yin qoidalarining qolgan qismi tasdiqlangach, yurishlar faollashtiriladi.</div>
+      <div class="hands" id="hands"></div>
+      <button class="secondary-btn" id="dealAgain" type="button">Qayta tarqatish</button>
+    </section>
+
+    <footer><span>KAZNA</span><span>© 2026 · O‘yin loyihasi</span></footer>
+  </main>
+  <script src="cards.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
